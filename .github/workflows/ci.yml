@@ -1,0 +1,86 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  pilot-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m compileall -q pilot/src
+      - run: python -m pip install pytest
+      - run: cd pilot && python -m pytest -q tests
+
+  pmit-v2-integrity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pandas pyarrow
+      - name: Verify MANIFEST SHA-256 hashes (release, release_safe, v2 freeze)
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, sys
+          bad = []
+          for pkg in ["dataset/release", "dataset/release_safe"]:
+              man = json.load(open(f"{pkg}/MANIFEST.json"))
+              ok = 0
+              for f in man["files"]:
+                  fp = f"{pkg}/{f['path']}"
+                  if os.path.exists(fp):
+                      h = hashlib.sha256(open(fp, "rb").read()).hexdigest()
+                      if h != f["sha256"]:
+                          bad.append((pkg, f["path"]))
+                      else:
+                          ok += 1
+              print(f"{pkg} v{man.get('version')}: {ok} on-disk files verified")
+          fm = json.load(open("dataset/v2/merged/FREEZE_MANIFEST_V2_META.json"))
+          entries = fm["files"].items() if isinstance(fm["files"], dict) else [(f.get("path") or f.get("file"), f) for f in fm["files"]]
+          for rel, meta in entries:
+              fp = os.path.join("dataset/v2/merged", rel)
+              if not os.path.exists(fp):
+                  fp = rel
+              h = hashlib.sha256(open(fp, "rb").read()).hexdigest()
+              if h != meta["sha256"]:
+                  bad.append(("v2_freeze", rel))
+          print(f"v2 freeze manifest: {len(fm['files'])} files checked")
+          if bad:
+              print("SHA MISMATCHES:", bad)
+              sys.exit(1)
+          PY
+      - name: Verify zero withheld personal names in release Parquet tables
+        run: |
+          python - <<'PY'
+          import hashlib, os, re, sys
+          import pyarrow.parquet as pq
+          hs = set(l.strip() for l in open("dataset/tests/name_hashes.txt") if re.fullmatch(r"[0-9a-f]{64}", l.strip()))
+          hits = []
+          for fn in sorted(os.listdir("dataset/release/data")):
+              if not fn.endswith(".parquet") or fn.startswith("fills"):
+                  continue
+              sch = pq.read_schema(f"dataset/release/data/{fn}")
+              cols = [c.name for c in sch if str(c.type) in ("string", "large_string") and not re.search(r"(url|evidence_file)$", c.name)]
+              if not cols:
+                  continue
+              df = pq.read_table(f"dataset/release/data/{fn}", columns=cols).to_pandas()
+              for c in cols:
+                  for v in df[c].dropna().unique():
+                      if str(v).startswith(("http://", "https://")):
+                          continue
+                      w = re.findall(r"[a-z0-9']+", str(v).lower().replace("-", " ").replace("_", " "))
+                      for n in (1, 2, 3):
+                          for i in range(len(w) - n + 1):
+                              if hashlib.sha256(" ".join(w[i:i+n]).encode()).hexdigest() in hs:
+                                  hits.append((fn, c, " ".join(w[i:i+n])))
+          print("Withheld name hash hits:", len(hits))
+          if hits:
+              print("HITS:", hits[:10])
+              sys.exit(1)
+          PY
+      - name: Validate weekly post-freeze intake schema
+        run: python dataset/tools/intake/weekly_intake.py --validate

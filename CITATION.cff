@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use the PMIT Dataset, please cite it as below."
+title: "PMIT Dataset: Prediction-Market Informed Trading"
+version: 2.0.0
+doi: 10.5281/zenodo.24785363
+date-released: 2026-12-03
+authors:
+  - family-names: Yildiz
+    given-names: I.
+license: CC-BY-4.0
+repository-code: "https://github.com/ibrhmyi/pmit"
+url: "https://huggingface.co/datasets/ibrhmyi/pmit"
+abstract: >-
+  A source-traced dataset of publicly documented cases of suspected informed trading on prediction markets
+  (court and regulator actions, platform sanctions, analyst investigations, press reports, rule-based screens),
+  joined to trade-level Polymarket data and Kalshi public market-level minute bars: fills, all-buyer positions
+  before the news, matched controls, twin and placebo markets, minute paths, and benchmark tasks.
+  Labels are allegations by the named sources, not findings.
+keywords:
+  - prediction markets
+  - Polymarket
+  - Kalshi
+  - insider trading
+  - market microstructure
+  - anomaly detection
+  - benchmark
+references:
+  - type: dataset
+    title: "Polymarket-v1"
+    authors: [{name: "TimeSeventeen"}]
+    url: "https://huggingface.co/datasets/TimeSeventeen/Polymarket-v1"
+    license: CC-BY-4.0
+  - type: dataset
+    title: "ForesightFlow datasets"
+    authors: [{name: "ForesightFlow"}]
+    url: "https://github.com/ForesightFlow/datasets"
+    license: CC-BY-4.0
