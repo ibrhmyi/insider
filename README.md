@@ -17,7 +17,7 @@
 ## How the Dataset Works (Step by Step)
 
 1. **Collect public allegations (`111` cases, `280` claims).**  
-   Every case comes from a named public source — courts, regulators, exchange sanctions, official inquiries, on-chain analysts, press reports, or published rule screens — graded from **`E1` (adjudicated)** down to **`E6` (rule screen)**. Claims are append-only; when on-chain trade data disagrees with a claim, the discrepancy is logged in `contradictions` (`40` rows) rather than rewriting the claim.
+   Every case comes from a named public source (courts, regulators, exchange sanctions, official inquiries, on-chain analysts, press reports, or published rule screens), graded from **`E1` (adjudicated)** down to **`E6` (rule screen)**. Claims are append-only; when on-chain trade data disagrees with a claim, the discrepancy is logged in `contradictions` (`40` rows) rather than rewriting the claim.
 
 2. **Map cases to markets and verify pre-news cutoffs (`1,287` Polymarket + `42` Kalshi markets).**  
    Each case is linked to its market contracts and a pre-news cutoff timestamp (`t_news_precise_utc`), cross-checked against independent sources. Markets without a trustworthy cutoff (`356` of `1,287`) are marked `t_news_reliable = False` and excluded from default benchmarks.
@@ -65,9 +65,9 @@ kalshi_bars = pd.read_parquet("dataset/release/data/kalshi_market_minutes.parque
 ```
 
 Start with the three walkthrough notebooks in [`dataset/release/notebooks/`](dataset/release/notebooks/):
-- [`01_quickstart.ipynb`](dataset/release/notebooks/01_quickstart.ipynb) — load tables, inspect label sets, plot timelines
-- [`02_case_study.ipynb`](dataset/release/notebooks/02_case_study.ipynb) — Maduro market price path, wallet buys, matched controls
-- [`03_benchmarks.ipynb`](dataset/release/notebooks/03_benchmarks.ipynb) — leave-one-group-out sanity baselines (`T1s`, `T2s_vs_same`, `T3`)
+- [`01_quickstart.ipynb`](dataset/release/notebooks/01_quickstart.ipynb): load tables, inspect label sets, plot timelines
+- [`02_case_study.ipynb`](dataset/release/notebooks/02_case_study.ipynb): Maduro market price path, wallet buys, matched controls
+- [`03_benchmarks.ipynb`](dataset/release/notebooks/03_benchmarks.ipynb): leave-one-group-out sanity baselines (`T1s`, `T2s_vs_same`, `T3`)
 
 ---
 
